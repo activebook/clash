@@ -1,5 +1,1 @@
-﻿hysteria2://M8LP9DztTr3znqCkmf-r08CQLBLLFK1r@me17.msjia8844.site:7443?obfs=salamander&obfs-password=u3Soh9_Ui0UmcuY6vk0ug8Lq&sni=me17.msjia8844.site#%F0%9F%87%B9%F0%9F%87%B7TR_3
-hysteria2://d402d4c0b8354a90b70bb2566dce9a08@i.wareznet.ru:8443?sni=i.wareznet.ru#%F0%9F%87%AB%F0%9F%87%AEFI_1
-hysteria2://19f72087-4591-4d72-930b-2697078ec2be@us3.xiaoliyu.cyou:18333?insecure=1&sni=us3.xiaoliyu.cyou#%F0%9F%87%AE%F0%9F%87%B9IT_6
-hysteria2://Jz40_mIJ934vK0_k9D3jz92_Vx48q_GHa1_sz0@103.126.51.51:8443?sni=ocober-romania-new.yyuyy.com#%F0%9F%87%B7%F0%9F%87%B4RO_37
-hysteria2://Jz40_mIJ934vK0_k9D3jz92_Vx48q_GHa1_sz0@103.126.51.46:8443?insecure=1&sni=ocober-romania-new.yyuyy.com#%F0%9F%87%B7%F0%9F%87%B4RO_38
+﻿hysteria2://CyG0RFxMjzs41uQD4OLuHQ%3D%3D@137.131.171.249:20000?insecure=1&obfs=salamander&obfs-password=CyG0RFxMjzs41uQD4OLuHQ%3D%3D&sni=rmgyvpn.rest&mport=20000-30000#%F0%9F%87%A7%F0%9F%87%B7BR_1
