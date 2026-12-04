@@ -1,1 +1,1 @@
-﻿hysteria2://CyG0RFxMjzs41uQD4OLuHQ%3D%3D@137.131.171.249:20000?insecure=1&obfs=salamander&obfs-password=CyG0RFxMjzs41uQD4OLuHQ%3D%3D&sni=rmgyvpn.rest&mport=20000-30000#%F0%9F%87%A7%F0%9F%87%B7BR_1
+﻿hysteria2://self%3Ax6uDCwbYrdqPUcmotDvuGXOi@vps.wannian.fun:8444?sni=vps.wannian.fun#%F0%9F%87%BA%F0%9F%87%B8US_194%7CnoCache
