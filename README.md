@@ -15,6 +15,11 @@ No security guarantee.
 <https://raw.githubusercontent.com/activebook/clash/refs/heads/main/anytls.txt>
 <https://raw.githubusercontent.com/activebook/clash/refs/heads/main/fast.txt>
 
+## sing-box
+
+Use [`ghproxy.json`](./ghproxy.json) as the remote configuration in SFM/sing-box:
+
+<https://raw.githubusercontent.com/activebook/clash/refs/heads/main/ghproxy.json>
 
 ## License
 
