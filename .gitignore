@@ -1,0 +1,9 @@
+.gemini/
+gha-creds-*.json
+
+# telegram tooling (local secrets — never commit)
+.venv/
+*.session
+config.json
+.pending_login.json
+.sfm_sync.lock
