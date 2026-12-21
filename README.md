@@ -21,9 +21,9 @@ Use [`ghproxy.json`](./ghproxy.json) as the remote configuration in SFM/sing-box
 
 <https://raw.githubusercontent.com/activebook/clash/refs/heads/main/ghproxy.json>
 
-Use [`nodedef-singbox.json`](./nodedef-singbox.json) for the nodebuf subscription (kept up to date by `sfm_sync.sh`):
+Use [`nodebuf-singbox.json`](./nodebuf-singbox.json) for the nodebuf subscription (kept up to date by `sfm_sync.sh`):
 
-<https://raw.githubusercontent.com/activebook/clash/refs/heads/main/nodedef-singbox.json>
+<https://raw.githubusercontent.com/activebook/clash/refs/heads/main/nodebuf-singbox.json>
 
 ## License
 

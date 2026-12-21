@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """sfm_sync.py — keep SFM's "nodebuf" subscription pointed at the newest sing-box link from 长风分享频道,
-and mirror the active config into this repo as nodedef-singbox.json (commit + push when it changes).
+and mirror the active config into this repo as nodebuf-singbox.json (commit + push when it changes).
 
   1. Telegram : newest message in the channel containing a "sing-box：" link
   2. SFM      : resolve profile "nodebuf" (profiles.path / profiles.remoteURL)
   3. sync     : if the URL or its config file is missing/stale — download the config,
                 write configs/config_N.json, update/insert the profile row (with SFM
                 quit/reopened around the write); otherwise no-op
-  4. repo     : nodedef-singbox.json == the active config → git commit + push if it changed
+  4. repo     : nodebuf-singbox.json == the active config → git commit + push if it changed
 
 Reuses the Telethon session next to this file (tg_latest.session); credentials come from
 TG_API_ID / TG_API_HASH env vars or config.json.
@@ -36,7 +36,7 @@ SESSION = str(HERE / "tg_latest")
 CHAT = "长风分享频道"
 CHANNEL_ID = -1001516635885  # survives a channel rename; name match is the fallback
 PROFILE = "nodebuf"
-REPO_FILE = "nodedef-singbox.json"
+REPO_FILE = "nodebuf-singbox.json"
 SINGBOX_URL = re.compile(r"sing-box\s*[：:]\s*(https?://[^\s<>\"'）】]+)", re.IGNORECASE)
 # profiles.type used by SFM for URL subscriptions (same value as every existing remote profile)
 REMOTE_PROFILE_TYPE = 2
@@ -222,7 +222,7 @@ def git(*args, check: bool = True) -> subprocess.CompletedProcess:
 
 
 def publish(raw: bytes) -> None:
-    """Mirror the active nodebuf config into this repo as nodedef-singbox.json; commit & push if needed."""
+    """Mirror the active nodebuf config into this repo as nodebuf-singbox.json; commit & push if needed."""
     dest = HERE / REPO_FILE
     changed = not dest.exists() or dest.read_bytes() != raw
     if changed:
