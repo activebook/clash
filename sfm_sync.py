@@ -18,6 +18,7 @@ import glob
 import json
 import os
 import re
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -27,7 +28,7 @@ import urllib.request
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 from telethon import TelegramClient
 
@@ -128,8 +129,17 @@ def system_proxy():
     return None
 
 
+def _tcp_alive(proxy, timeout: float = 1.5) -> bool:
+    """Cheap check that the proxy port accepts connections (skips a dead proxy instantly)."""
+    try:
+        with socket.create_connection((proxy["addr"], proxy["port"]), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def proxy_candidates():
-    """env proxies → macOS system proxy → direct, deduped."""
+    """env proxies → macOS system proxy → direct, deduped, dropping any whose port is dead."""
     cands = []
     for var in ("https_proxy", "HTTPS_PROXY", "all_proxy", "ALL_PROXY", "http_proxy", "HTTP_PROXY"):
         if os.environ.get(var):
@@ -139,6 +149,7 @@ def proxy_candidates():
     p = system_proxy()
     if p and p not in cands:
         cands.append(p)
+    cands = [p for p in cands if _tcp_alive(p)]
     cands.append(None)  # direct as the last resort
     return cands
 
@@ -158,27 +169,47 @@ async def newest_singbox_url(scan: int = 10):
     sys.exit(f"telegram failed: {last}")
 
 
+def _opener(proxy):
+    """urllib opener bound to an explicit transport: an HTTP proxy dict, or None = direct
+    (ProxyHandler({}) makes urllib ignore the *_proxy env vars instead of insisting on them)."""
+    if proxy is None:
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    host = f"[{proxy['addr']}]" if ":" in proxy["addr"] else proxy["addr"]
+    auth = ""
+    if proxy.get("username"):
+        auth = f"{quote(proxy['username'], safe='')}:{quote(proxy.get('password') or '', safe='')}@"
+    url = f"http://{auth}{host}:{proxy['port']}"
+    return urllib.request.build_opener(urllib.request.ProxyHandler({"http": url, "https": url}))
+
+
 def download_config(url: str, attempts: int = 4) -> bytes:
-    """GET the subscription; the nodebuf feed throws transient 429s ("Download temporarily busy."),
-    so retry those (plus network errors) with backoff; bail immediately on non-retryable statuses."""
+    """GET the subscription, walking alive HTTP proxies then direct (urllib can't speak SOCKS).
+
+    The nodebuf feed throws transient 429s ("Download temporarily busy."), so those and bad
+    bodies are retried with backoff on the same transport; connection-level failures move on
+    to the next transport immediately; other HTTP statuses are definitive → next transport."""
     last = None
-    for i in range(attempts):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "SFM-sync/1.0"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                raw = r.read()
-            data = json.loads(raw)
-            if not isinstance(data, dict) or not data.get("outbounds"):
-                raise ValueError("response is not a sing-box config")
-            return raw
-        except urllib.error.HTTPError as e:
-            last = e
-            if e.code not in RETRY_STATUS:
-                break
-        except Exception as e:  # URLError, timeout, JSONDecodeError, ...
-            last = e
-        if i + 1 < attempts:
-            time.sleep(3 + 3 * i)
+    transports = [p for p in proxy_candidates() if p and p["proxy_type"] == "http"] + [None]
+    for proxy in transports:
+        for i in range(attempts):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "SFM-sync/1.0"})
+                with _opener(proxy).open(req, timeout=20) as r:
+                    raw = r.read()
+                data = json.loads(raw)
+                if not isinstance(data, dict) or not data.get("outbounds"):
+                    raise ValueError("response is not a sing-box config")
+                return raw
+            except urllib.error.HTTPError as e:
+                last = e
+                if e.code not in RETRY_STATUS:
+                    break  # server answered definitively → next transport
+            except Exception as e:
+                last = e
+                if not isinstance(e, ValueError):  # connection-level error → next transport right away
+                    break
+            if i + 1 < attempts:
+                time.sleep(3 + 3 * i)
     sys.exit(f"download failed ({last}) — nothing changed")
 
 
