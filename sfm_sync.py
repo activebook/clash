@@ -16,6 +16,7 @@ import asyncio
 import fcntl
 import glob
 import json
+import logging
 import os
 import re
 import socket
@@ -43,6 +44,12 @@ SINGBOX_URL = re.compile(r"sing-box\s*[：:]\s*(https?://[^\s<>\"'）】]+)", re
 REMOTE_PROFILE_TYPE = 2
 AUTO_UPDATE_INTERVAL = 60  # minutes
 RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}
+TG_ATTEMPT_TIMEOUT = 30  # seconds per transport — a flapping proxy must not hang the run
+TG_SWEEPS = 2            # extra sweep to ride out short blips (proxy/SFM restarting)
+
+# Telethon logs its reconnect churn (e.g. endless "... Connection reset by peer") straight to
+# stderr at WARNING; our CLI reports failures itself, so keep that logger quiet.
+logging.getLogger("telethon").setLevel(logging.CRITICAL)
 
 
 def credentials() -> tuple[int, str]:
@@ -79,7 +86,10 @@ def acquire_lock():
 
 async def _fetch_from_chat(proxy, scan: int):
     """One attempt over a given proxy (None = direct). Returns (url, message)."""
-    client = TelegramClient(SESSION, *credentials(), proxy=proxy, connection_retries=2, timeout=10)
+    # auto_reconnect=False: with it on, a proxy that accepts TCP then resets loops forever
+    # (each reconnect "succeeds" then immediately drops) instead of surfacing an error.
+    client = TelegramClient(SESSION, *credentials(), proxy=proxy, connection_retries=2,
+                            timeout=10, auto_reconnect=False)
     await client.connect()
     try:
         if not await client.is_user_authorized():
@@ -157,15 +167,22 @@ def proxy_candidates():
 async def newest_singbox_url(scan: int = 10):
     """Return (url, message) from the newest message of CHAT that carries a sing-box link.
 
-    Tries the env/system proxies first (Telegram DCs are often unreachable directly), then direct."""
+    Tries the env/system proxies first (Telegram DCs are unreachable directly here), then
+    direct. Each transport runs under a hard timeout so a flapping proxy (accepts, then
+    resets) cannot hang the run; the whole walk is repeated once for short blips, with the
+    candidate list re-probed each sweep (so a proxy that comes back mid-run is picked up)."""
     last = None
-    for proxy in proxy_candidates():
-        try:
-            return await _fetch_from_chat(proxy, scan)
-        except SystemExit:
-            raise
-        except Exception as e:  # connection/timeout errors → next candidate
-            last = e
+    for sweep in range(TG_SWEEPS):
+        for proxy in proxy_candidates():
+            try:
+                async with asyncio.timeout(TG_ATTEMPT_TIMEOUT):
+                    return await _fetch_from_chat(proxy, scan)
+            except SystemExit:
+                raise
+            except Exception as e:  # timeout / connection errors → next candidate
+                last = e
+        if sweep + 1 < TG_SWEEPS:
+            await asyncio.sleep(5)
     sys.exit(f"telegram failed: {last}")
 
 
@@ -277,11 +294,28 @@ def publish(raw: bytes) -> None:
         print("repo      already up to date")
 
 
+def _run_telegram(coro):
+    """asyncio.run, minus the noise: Telethon leaves a failed Future behind when a connect is
+    aborted, which spams 'Future exception was never retrieved' although we already caught it."""
+    loop = asyncio.new_event_loop()
+
+    def handler(loop, context):
+        if "Future exception was never retrieved" in context.get("message", ""):
+            return
+        loop.default_exception_handler(context)
+
+    loop.set_exception_handler(handler)
+    try:
+        return loop.run_until_complete(coro)
+    finally:
+        loop.close()
+
+
 def main() -> None:
     _lock = acquire_lock()
 
     try:
-        url, msg = asyncio.run(newest_singbox_url())
+        url, msg = _run_telegram(newest_singbox_url())
     except SystemExit:
         raise
     except Exception as e:
