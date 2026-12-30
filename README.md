@@ -21,6 +21,8 @@ Use [`ghproxy.json`](./ghproxy.json) as the remote configuration in SFM/sing-box
 
 <https://raw.githubusercontent.com/activebook/clash/refs/heads/main/ghproxy.json>
 
+GitHub Actions refreshes this file from the upstream sing-box config every six hours and rewrites its `ghfast.top` rule-set URLs to `gh-proxy.com`.
+
 <img src="./qr-ghproxy.png" width="200" alt="ghproxy.json QR code">
 
 Use [`nodebuf-singbox.json`](./nodebuf-singbox.json) for the nodebuf subscription (kept up to date by `sfm_sync.sh`):
