@@ -12,6 +12,7 @@ SOURCE_URL = (
 )
 OLD_PREFIX = "https://ghfast.top/"
 NEW_PREFIX = "https://gh-proxy.com/"
+RULE_SET_HTTP_CLIENT = "ghproxy-rule-set-direct"
 DEST = Path(__file__).with_name("ghproxy.json")
 
 
@@ -31,6 +32,15 @@ def main() -> None:
     if not isinstance(rule_sets, list) or not rule_sets:
         raise ValueError("upstream config has no route.rule_set list")
 
+    outbounds = config.get("outbounds")
+    outbound_tags = {
+        outbound.get("tag")
+        for outbound in outbounds
+        if isinstance(outbound, dict)
+    } if isinstance(outbounds, list) else set()
+    if "direct" not in outbound_tags:
+        raise ValueError("upstream config has no direct outbound for rule-set downloads")
+
     rewrites = 0
     removed_download_detours = 0
     for rule_set in rule_sets:
@@ -49,12 +59,23 @@ def main() -> None:
     if isinstance(dns, dict):
         dns.pop("independent_cache", None)
 
+    http_clients = config.get("http_clients", [])
+    if not isinstance(http_clients, list):
+        raise ValueError("upstream config http_clients is not a list")
+    http_clients = [
+        client for client in http_clients
+        if not isinstance(client, dict) or client.get("tag") != RULE_SET_HTTP_CLIENT
+    ]
+    http_clients.append({"tag": RULE_SET_HTTP_CLIENT, "detour": "direct"})
+    config["http_clients"] = http_clients
+    route["default_http_client"] = RULE_SET_HTTP_CLIENT
+
     payload = (json.dumps(config, ensure_ascii=False, indent=2) + "\n").encode()
     DEST.write_bytes(payload)
     print(
         f"Rewrote {rewrites} rule-set URL(s), removed {removed_download_detours} "
         f"download_detour field(s), removed independent_cache={removed_independent_cache}, "
-        f"and wrote {DEST.name}"
+        f"set route.default_http_client={RULE_SET_HTTP_CLIENT}, and wrote {DEST.name}"
     )
 
 
