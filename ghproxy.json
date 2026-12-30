@@ -272,7 +272,8 @@
       }
     ],
     "final": "final",
-    "auto_detect_interface": true
+    "auto_detect_interface": true,
+    "default_http_client": "ghproxy-rule-set-direct"
   },
   "outbounds": [
     {
@@ -2092,5 +2093,11 @@
     "level": "info",
     "timestamp": true
   },
-  "endpoints": []
+  "endpoints": [],
+  "http_clients": [
+    {
+      "tag": "ghproxy-rule-set-direct",
+      "detour": "direct"
+    }
+  ]
 }
